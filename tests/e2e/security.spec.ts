@@ -19,6 +19,22 @@ test.describe('without a session', () => {
     await expect(commandBox(page)).toHaveCount(0);
   });
 
+  test('the passcode can be read while typing it on a phone', async ({ page }) => {
+    await page.goto('/');
+    const field = page.getByLabel('Kode akses');
+    await field.pressSequentially('kode');
+    await expect(field).toHaveAttribute('type', 'password');
+    await page.getByRole('button', { name: 'Lihat kode' }).tap();
+    await expect(field).toHaveAttribute('type', 'text');
+    // The keyboard stays open and typing goes on where it was.
+    await page.keyboard.type(PASSCODE.slice('kode'.length));
+    await expect(field).toHaveValue(PASSCODE);
+    await page.getByRole('button', { name: 'Sembunyikan kode' }).tap();
+    await expect(field).toHaveAttribute('type', 'password');
+    await page.getByRole('button', { name: 'Masuk' }).tap();
+    await expect(commandBox(page)).toBeVisible();
+  });
+
   test('keys without a passcode open nothing', async ({ page, request }) => {
     await page.goto(UNCONFIGURED_URL);
     await expect(page.getByText('APP_PASSCODE').first()).toBeVisible();
@@ -27,11 +43,15 @@ test.describe('without a session', () => {
   });
 
   test('without keys the room is a DEMO and says so everywhere', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
     await page.goto(DEMO_URL);
-    await expect(page.getByText('DEMO. Jawaban di sini contoh, bukan dari Claude atau Gemini.')).toBeVisible();
+    const banner = page.getByText('DEMO. Semua jawaban contoh, bukan dari AI.');
+    await expect(banner).toBeVisible();
+    // One line on the smallest phone too: the space belongs to the conversation.
+    expect((await banner.boundingBox())!.height).toBeLessThan(40);
     await give(page, unique('Analisis lini painting.'));
-    const { claude, gemini, final } = messages(page);
-    for (const message of [claude, gemini, final]) await expect(message).toContainText('[DEMO]', { timeout: 15_000 });
+    const { claude, gemini, final, dissent } = messages(page);
+    for (const message of [claude, gemini, final, dissent]) await expect(message).toContainText('[DEMO]', { timeout: 15_000 });
     await expect(final).not.toContainText('Disusun Claude dari');
   });
 });

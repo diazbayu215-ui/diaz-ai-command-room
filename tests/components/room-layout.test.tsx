@@ -51,7 +51,7 @@ describe('the header', () => {
 
   it('makes clear that a DEMO is not the real thing', async () => {
     await open({ config: { ...liveConfig(), demo: true } });
-    expect(screen.getByText(/Jawaban di sini contoh, bukan dari Claude atau Gemini/)).toBeTruthy();
+    expect(screen.getByText('DEMO. Semua jawaban contoh, bukan dari AI.')).toBeTruthy();
   });
 });
 

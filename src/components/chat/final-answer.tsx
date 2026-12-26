@@ -71,7 +71,7 @@ export const FinalAnswer = memo(function FinalAnswer({ view, demo }: { view: Ste
 });
 
 /** Where the agents still disagree after the work. `undefined` means the list could not be read. */
-export function DissentList({ items, deep }: { items: readonly Dissent[] | undefined; deep: boolean }) {
+export function DissentList({ items, deep, demo }: { items: readonly Dissent[] | undefined; deep: boolean; demo: boolean }) {
   if (!items) {
     return <p className="px-1 text-sm text-muted">Daftar perbedaan pendapat tidak terbaca. Periksa isi jawaban akhir.</p>;
   }
@@ -80,7 +80,7 @@ export function DissentList({ items, deep }: { items: readonly Dissent[] | undef
   }
   return (
     <section role="group" aria-label="Perbedaan pendapat yang belum selesai" className="space-y-4 rounded-2xl border border-line px-4 py-4 sm:px-6">
-      <h3 className="font-semibold">Perbedaan pendapat yang belum selesai</h3>
+      <h3 className="flex flex-wrap items-center gap-x-2 font-semibold">Perbedaan pendapat yang belum selesai {demo && <DemoTag />}</h3>
       {items.map((item, index) => (
         <div key={index} className="space-y-2 text-body not-first-of-type:border-t not-first-of-type:border-line not-first-of-type:pt-4">
           <p className="font-semibold">{item.topic}</p>

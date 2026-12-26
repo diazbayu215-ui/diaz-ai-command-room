@@ -110,6 +110,13 @@ describe('safety', () => {
     expect(within(message(/^Claude/)).getByText('DEMO')).toBeTruthy();
   });
 
+  it('shows the disagreements of the DEMO too, marked as an example', async () => {
+    await show(turnOf(play([...team, finish()], 'team', { demo: true })));
+    const dissent = message(/^Perbedaan pendapat/);
+    expect(within(dissent).getByText('Tekanan udara')).toBeTruthy();
+    expect(within(dissent).getByText('DEMO')).toBeTruthy();
+  });
+
   it('names no model and claims no teamwork in the DEMO, while it writes and afterwards', async () => {
     const writing = [begin('claude.final'), write('claude.final', 'Contoh')].map((event) => ('model' in event ? { ...event, model: 'claude-opus-5-6' } : event));
     const steps = (['claude.analysis', 'gemini.analysis'] as const).map((step) => done(step, { demo: true, model: 'demo' }));

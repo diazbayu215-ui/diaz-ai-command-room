@@ -46,7 +46,7 @@ export function RoomLayout({ onSignedOut }: { onSignedOut: () => void }) {
         onStatus={() => setPanel({ show: 'status' })}
         onSettings={() => setPanel({ show: 'settings', tab: 'agent' })}
       />
-      {config.demo && <Strip>DEMO. Jawaban di sini contoh, bukan dari Claude atau Gemini.</Strip>}
+      {config.demo && <Strip>DEMO. Semua jawaban contoh, bukan dari AI.</Strip>}
       {storage === 'unavailable' && <Strip>Browser menolak menyimpan data. Percakapan ini hilang saat tab ditutup.</Strip>}
       <div className="flex min-h-0 flex-1">
         <aside aria-label="Percakapan dan pengaturan" className="hidden w-72 shrink-0 border-r border-line p-3 lg:block">

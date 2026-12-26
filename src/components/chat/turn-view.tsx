@@ -130,7 +130,7 @@ export const TurnView = memo(function TurnView({ turn, following }: { turn: Turn
       {message('gemini.critique')}
       {message('claude.response')}
       {final && <FinalAnswer view={final} demo={run.demo} />}
-      {final?.result && !run.demo && <DissentList items={final.result.dissent} deep={run.mode === 'deep'} />}
+      {final?.result && <DissentList items={final.result.dissent} deep={run.mode === 'deep'} demo={run.demo} />}
       <Outcome turn={turn} />
       {run.status !== 'running' && <TurnDetails run={run} />}
     </article>

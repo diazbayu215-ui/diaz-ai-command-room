@@ -47,7 +47,7 @@ export const POST = apiRoute(async (request, runtime) => {
   if (!rate.allowed) {
     return errorResponse({
       code: 'TOO_MANY_REQUESTS',
-      message: `Terlalu banyak perintah dalam satu menit. Coba lagi ${rate.retryAfterSeconds} detik lagi.`,
+      message: `Terlalu banyak perintah dalam satu menit. Coba lagi dalam ${rate.retryAfterSeconds} detik.`,
       retryable: true,
       retryAfterSeconds: rate.retryAfterSeconds,
     });

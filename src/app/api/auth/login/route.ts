@@ -18,7 +18,7 @@ export const POST = apiRoute(
       if (!rate.allowed) {
         return errorResponse({
           code: 'TOO_MANY_REQUESTS',
-          message: `Terlalu banyak percobaan. Coba lagi ${Math.ceil(rate.retryAfterSeconds / 60)} menit lagi.`,
+          message: `Terlalu banyak percobaan. Coba lagi dalam ${Math.ceil(rate.retryAfterSeconds / 60)} menit.`,
           retryable: true,
           retryAfterSeconds: rate.retryAfterSeconds,
         });
@@ -27,7 +27,8 @@ export const POST = apiRoute(
 
     const body = await readJsonBody(request, 2_000);
     const candidate = body.ok ? (body.value as { passcode?: unknown } | null)?.passcode : undefined;
-    if (typeof candidate !== 'string' || !isPasscodeCorrect(candidate, passcode)) {
+    // APP_PASSCODE is read without the spaces around it, so the ones pasted along with the code do not count either.
+    if (typeof candidate !== 'string' || !isPasscodeCorrect(candidate.trim(), passcode)) {
       return errorResponse({ code: 'WRONG_PASSCODE', message: 'Kode akses salah.', retryable: true });
     }
     limiters.login.reset(client);

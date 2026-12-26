@@ -170,6 +170,11 @@ describe('login', () => {
     expect(cookie).not.toContain(PASSCODE);
   });
 
+  it('takes the passcode with the spaces that come along when it is pasted', async () => {
+    const { POST } = await routes.login();
+    expect((await POST(call('/api/auth/login', { method: 'POST', body: { passcode: ` ${PASSCODE}\n` } }))).status).toBe(200);
+  });
+
   it('slows down guessing', async () => {
     const { POST } = await routes.login();
     const guess = () => POST(call('/api/auth/login', { method: 'POST', body: { passcode: 'salah-tebak' } }));
