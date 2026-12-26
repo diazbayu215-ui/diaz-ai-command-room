@@ -14,7 +14,7 @@ Setiap pesan agent berasal dari satu panggilan API. Kalau salah satu AI gagal, a
 
 ## Mulai cepat
 
-Perlu [Node.js](https://nodejs.org) 22.18 atau lebih baru.
+Perlu [Node.js](https://nodejs.org) 22.18 atau lebih baru. Sudah diuji di versi 22, 24, dan 26.
 
 ```bash
 npm install

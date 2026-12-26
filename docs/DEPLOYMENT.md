@@ -4,7 +4,7 @@ Aplikasi ini membutuhkan hosting yang menjalankan server Node.js. Hosting file s
 
 | Pilihan | Cocok untuk | Catatan |
 | --- | --- | --- |
-| **Vercel** | Paling cepat, HTTPS langsung ada, bisa disiapkan dari HP | Perlu Redis supaya catatan biaya tidak hilang |
+| **Vercel** | Paling cepat, HTTPS langsung ada, bisa disiapkan dari HP | Untuk mode live, perlu Redis supaya catatan biaya tidak hilang |
 | **VPS dengan Docker** | Kendali penuh, biaya tetap, tanpa batas waktu proses | Perlu domain dan sedikit perintah terminal |
 | Node.js biasa | Server yang sudah Anda punya | Anda mengurus HTTPS sendiri |
 
@@ -14,7 +14,7 @@ Aplikasi belum pernah dipasang ke Vercel dari proyek ini. Jalur Docker sudah dij
 
 Paket gratis (Hobby) hanya boleh dipakai untuk keperluan pribadi atau nonkomersial, menurut [aturan Vercel](https://vercel.com/docs/limits/fair-use-guidelines). Untuk pekerjaan perusahaan, pakai paket Pro atau VPS.
 
-1. Simpan proyek ini di repository GitHub **privat**. File `.env.local` tidak ikut, karena sudah masuk `.gitignore`.
+1. Simpan proyek ini di repository GitHub. File `.env.local` tidak ikut, karena sudah masuk `.gitignore`. Jangan menulis kunci di file lain, apalagi kalau repository-nya publik.
 2. Di [Vercel](https://vercel.com/new), impor repository itu. Vercel mengenali Next.js sendiri; tidak ada yang perlu diubah.
 3. Isi **Environment Variables**:
 
@@ -25,16 +25,16 @@ Paket gratis (Hobby) hanya boleh dipakai untuk keperluan pribadi atau nonkomersi
    | `APP_PASSCODE` | Kode akses, minimal 8 karakter. Pilih yang sulit ditebak |
    | `SESSION_SECRET` | Minimal 32 karakter acak |
 
-   Dua yang terakhir bisa disalin dari `.env.local` hasil `npm run setup`.
+   Dua yang terakhir bisa disalin dari `.env.local` hasil `npm run setup`. Mau mencoba dulu tanpa biaya? Isi dua itu saja dan lewati langkah 4. Aplikasi lalu berjalan sebagai **DEMO**, tetap dengan kode akses.
 4. Di tab **Storage** atau **Marketplace**, tambahkan **Upstash for Redis** dan hubungkan ke proyek. Alamat dan tokennya terisi sendiri sebagai `KV_REST_API_URL` dan `KV_REST_API_TOKEN`.
-5. Deploy. Setelah mengubah variabel apa pun, lakukan **Redeploy** supaya berlaku.
+5. Deploy. Setelah mengubah variabel apa pun, lakukan **Redeploy** supaya berlaku. Begitu juga dari DEMO ke live: tambahkan kedua kunci API dan Redis, lalu Redeploy.
 
 Tanpa repository, `npx vercel` di folder proyek juga bisa, lalu `npx vercel --prod`.
 
 ### Yang berbeda di Vercel
 
 - **Batas waktu.** Satu permintaan dibatasi 300 detik, batas paket Hobby. Perintah yang lebih lama dilanjutkan otomatis: kalau sisa waktunya tidak cukup untuk langkah berikutnya, server menyerahkan langkah yang sudah selesai dan browser melanjutkan sisanya di permintaan baru. Biarkan halaman terbuka selama perintah panjang berjalan. Paket Pro bisa menaikkan `maxDuration` di `src/app/api/runs/route.ts` (sampai 800 detik) bersama `MAX_RUN_SECONDS`.
-- **Banyak server.** Vercel bisa menjalankan beberapa salinan aplikasi. Kalau koneksi HP putus dan tersambung ke salinan lain, langkah yang belum sempat diterima bisa hilang. Aplikasi lalu menawarkan **Lanjutkan**: langkah yang sudah tampil di layar dipakai lagi, yang hilang dikerjakan ulang dan dibayar lagi.
+- **Banyak server.** Vercel bisa menjalankan beberapa salinan aplikasi. Kalau koneksi HP putus dan tersambung ke salinan lain, langkah yang belum sempat diterima bisa hilang. Aplikasi lalu menawarkan **Lanjutkan**: langkah yang sudah tampil di layar dipakai lagi, yang hilang dikerjakan ulang dan dibayar lagi. Tanpa Redis, **Hentikan** juga hanya berhasil kalau diterima salinan yang sedang bekerja; kalau tidak, aplikasi mengatakan bahwa penghentiannya tidak bisa dipastikan.
 - **Pembatas permintaan** berlaku per salinan server. Batas anggaran berlaku untuk semuanya kalau Redis terpasang.
 
 ## VPS dengan Docker

@@ -91,7 +91,7 @@ Rencananya tetap sejak awal (`plan.ts`). Tidak ada agent yang bisa memanggil age
 - **Riwayat tinggal di satu browser.** Ekspor tersedia, impor belum. Percakapan tidak tersinkron antarperangkat.
 - **Satu pemilik, satu kode akses.** Belum ada akun per orang.
 - **Hasil yang belum diterima browser disimpan server selama 30 menit** setelah perintah selesai, di memori. Server yang dimulai ulang melupakannya, dan langkah itu harus dibayar lagi.
-- **Hosting serverless.** Pembatas permintaan dihitung per salinan server. Tanpa Redis, catatan biaya di server juga hilang saat salinan berganti.
+- **Hosting serverless.** Pembatas permintaan dihitung per salinan server. Tanpa Redis, catatan biaya di server juga hilang saat salinan berganti, dan Stop hanya berhasil kalau diterima salinan yang sedang bekerja.
 - **Tanpa HTTPS**, aplikasi tidak bisa dipasang ke layar utama dan halaman offline tidak aktif.
 - **Lampiran** paling banyak 4 file dan 3 MB per perintah, tanpa Excel dan Word. Lampiran hanya ikut di perintahnya sendiri; perintah berikutnya mengingat jawabannya, bukan filenya.
 - **Pencarian web hanya lewat Gemini.** Claude di sini tidak mencari.

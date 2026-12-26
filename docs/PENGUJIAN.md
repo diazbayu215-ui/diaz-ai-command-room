@@ -2,18 +2,18 @@
 
 ## Hasil terakhir
 
-Dijalankan pada 26 Desember 2026, Node.js 22.24.0, Linux.
+Dijalankan pada 26 Desember 2026 di Linux, dengan Node.js 22.24.0, 24.24.0, dan 26.15.1. Hasilnya sama di ketiganya.
 
 | Pemeriksaan | Hasil |
 | --- | --- |
 | ESLint dan TypeScript | Tanpa error |
-| Unit, integrasi, dan komponen | 506 dari 506 lulus (42 file) |
+| Unit, integrasi, dan komponen | 535 dari 535 lulus (43 file) |
 | Build production | Berhasil |
-| Browser (Chromium) terhadap build production | 39 dari 39 lulus |
-| API asli, dengan kunci yang sengaja salah | 2 dari 2 lulus: Anthropic dan Google menolak, aplikasi menjelaskannya dengan benar |
+| Browser (Chromium) terhadap build production | 40 dari 40 lulus |
+| API asli, dengan kunci yang sengaja salah | 4 dari 4 lulus: Anthropic dan Google menolak pemeriksaan koneksi maupun perintah, dan aplikasi menunjuk kunci yang harus diperiksa |
 | API asli, dengan kunci yang sah | **Belum dijalankan**, 8 tes dilewati karena tidak ada kunci di lingkungan pembuatan |
 
-Semua tes yang lulus, kecuali dua baris ke API asli, memakai tiruan kedua API (`tests/emulator`). Aplikasi dan kedua SDK resmi bekerja seperti biasa dan mengirim permintaan HTTP sungguhan ke tiruan itu; jawabannya ditulis tangan. Tes ini membuktikan alur, bentuk permintaan, dan penanganan gangguan. Tes ini tidak membuktikan mutu jawaban model, dan tidak menggantikan panggilan live.
+Semua tes yang lulus, kecuali yang ke API asli, memakai tiruan kedua API (`tests/emulator`). Aplikasi dan kedua SDK resmi bekerja seperti biasa dan mengirim permintaan HTTP sungguhan ke tiruan itu; jawabannya ditulis tangan. Tes ini membuktikan alur, bentuk permintaan, dan penanganan gangguan. Tes ini tidak membuktikan mutu jawaban model, dan tidak menggantikan panggilan live.
 
 ## Menjalankan
 
@@ -32,7 +32,7 @@ Semua tes yang lulus, kecuali dua baris ke API asli, memakai tiruan kedua API (`
 | Claude provider | `tests/integration/claude.test.ts` |
 | Gemini provider | `tests/integration/gemini.test.ts` |
 | Eksekusi paralel | `tests/integration/orchestrator.test.ts`: kedua agent mulai bersamaan |
-| Agent timeout | `claude.test.ts`, `gemini.test.ts` |
+| Agent timeout dan Stop | `claude.test.ts`, `gemini.test.ts`, `tests/integration/interruption.test.ts`: panggilan ke API benar-benar diputus, juga setelah Node.js membersihkan memorinya di tengah jawaban |
 | Kegagalan penyedia | `claude.test.ts`, `gemini.test.ts`, `orchestrator.test.ts`, `tests/e2e/trouble.spec.ts` |
 | Retry | `orchestrator.test.ts`, `room-store.test.ts`, `trouble.spec.ts`: hanya agent yang gagal yang diulang |
 | Pengiriman konteks | `orchestrator.test.ts` (kedua agent menerima konteks yang sama persis), `tests/unit/context.test.ts`, `tests/e2e/team.spec.ts` |
@@ -42,7 +42,7 @@ Semua tes yang lulus, kecuali dua baris ke API asli, memakai tiruan kedua API (`
 | Tampilan mobile | `tests/e2e/layout.spec.ts` di 320×568, Pixel 7, Galaxy Tab S9, dan desktop 1440×900 |
 | Anggaran | `tests/unit/{cost,estimate,usage-ledger}.test.ts` |
 
-Dari 39 test browser, 26 berjalan di layar Pixel 7, 3 di layar 320×568, 3 di tablet, 6 di desktop, dan 1 untuk masuk.
+Dari 40 test browser, 27 berjalan di layar Pixel 7, 3 di layar 320×568, 3 di tablet, 6 di desktop, dan 1 untuk masuk.
 
 ## Pemeriksaan tambahan yang dilakukan manual
 
@@ -50,6 +50,8 @@ Dari 39 test browser, 26 berjalan di layar Pixel 7, 3 di layar 320×568, 3 di ta
 | --- | --- |
 | Pemasangan dari ZIP di folder kosong: `npm install`, `npm run setup`, `npm run check`, dan test browser | Semua lulus |
 | Lanjutannya: `npm start`, masuk dengan kode akses yang baru dibuat, lalu satu perintah di mode DEMO | Berhasil |
+| Semua fitur di mode DEMO, satu per satu di layar Pixel 7: masuk, keempat mode, mention, Hentikan, Lanjutkan, riwayat, ekspor, pengaturan, hapus, keluar | Berhasil |
+| **Hentikan** saat kedua agent sedang menulis, 890 perintah TEAM di server production | Kedua agent berhenti di semua perintah |
 | Image Docker dari `Dockerfile` | Sehat, berjalan tanpa hak root, tidak berisi file `.env`. Masuk dan satu perintah TEAM berhasil. Catatan biaya bertahan setelah container diganti |
 | `docker compose` dengan Caddy di `https://localhost`, mode DEMO | HTTP dialihkan ke HTTPS, cookie `Secure`, jawaban tetap mengalir |
 | Contoh nginx di [Deployment](DEPLOYMENT.md#reverse-proxy-sendiri) | Masuk dan satu perintah TEAM berhasil, jawaban tetap mengalir |
