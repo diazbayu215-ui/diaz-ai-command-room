@@ -1,0 +1,18 @@
+node_modules
+.next
+out
+.git
+.data
+.data-*
+.env
+.env.*
+docs
+*.tsbuildinfo
+# Tes tidak ikut ke server; config-nya ikut dikecualikan, karena build memeriksa tipe semua file.
+tests
+playwright.config.ts
+vitest.config.ts
+vitest.live.config.ts
+playwright-report
+test-results
+coverage

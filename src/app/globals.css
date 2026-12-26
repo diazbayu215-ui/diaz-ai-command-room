@@ -1,0 +1,260 @@
+@import 'tailwindcss';
+
+/* One table for both themes: light-dark(light, dark). Dark is the default; see [data-theme]. */
+:root {
+  color-scheme: dark;
+
+  --bg: light-dark(#f6f5f2, #0b0d10);
+  --surface: light-dark(#ffffff, #12151a);
+  --raised: light-dark(#efede8, #191d24);
+  --line: light-dark(#dcd9d2, #262b34);
+  --edge: light-dark(#8b8f98, #5d6673);
+
+  --text: light-dark(#1b1d21, #e8eaed);
+  --muted: light-dark(#555b66, #9aa3af);
+  --faint: light-dark(#626873, #7d8794);
+
+  /* Identity: Claude is copper, Gemini is azure, Diaz and the final answer are ivory. */
+  --claude: light-dark(#a64c22, #e08a62);
+  --gemini: light-dark(#1f5fc4, #6aa8ff);
+  --final: light-dark(#1b1d21, #f4f1ea);
+  --on-final: light-dark(#ffffff, #14161a);
+
+  /* Chart steps of the same two colours, checked for contrast and colour blindness on both surfaces. */
+  --chart-claude: light-dark(#b85a30, #d9794e);
+  --chart-gemini: light-dark(#2f6fd6, #5a9bf5);
+
+  --ok: light-dark(#1d7a4a, #5fc08b);
+  --warn: light-dark(#8a5a00, #e5b454);
+  --bad: light-dark(#b3352a, #f07a6e);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+}
+
+[data-theme='system'] {
+  color-scheme: light dark;
+}
+
+@theme {
+  --color-*: initial;
+}
+
+@theme inline {
+  --color-transparent: transparent;
+  --color-current: currentcolor;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-claude: var(--claude);
+  --color-gemini: var(--gemini);
+  --color-final: var(--final);
+  --color-on-final: var(--on-final);
+  --color-chart-claude: var(--chart-claude);
+  --color-chart-gemini: var(--chart-gemini);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+  --font-mono: ui-monospace, 'Roboto Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  /* The width from which the header has room for the logo. */
+  --breakpoint-xs: 23.4375rem;
+
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.6;
+
+  --animate-beam: beam 1.4s linear infinite;
+  --animate-rise: rise 0.18s ease-out;
+  --animate-slide-left: slide-left 0.18s ease-out;
+  --animate-slide-right: slide-right 0.18s ease-out;
+
+  @keyframes beam {
+    to {
+      stroke-dashoffset: -16;
+      background-position: 0 -24px;
+    }
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(24px);
+      opacity: 0;
+    }
+  }
+  @keyframes slide-left {
+    from {
+      transform: translateX(-32px);
+      opacity: 0;
+    }
+  }
+  @keyframes slide-right {
+    from {
+      transform: translateX(32px);
+      opacity: 0;
+    }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--text);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  summary,
+  label,
+  select {
+    touch-action: manipulation;
+  }
+
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+
+  dialog::backdrop {
+    background: rgb(4 5 7 / 0.6);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after,
+    ::backdrop {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+/* The line next to a message. It moves only while the server reports that step as running. */
+@utility beam {
+  background: var(--line);
+
+  &[data-status='done'] {
+    background: currentcolor;
+  }
+  &[data-status='running'] {
+    background: repeating-linear-gradient(to bottom, currentcolor 0 12px, transparent 12px 24px);
+    animation: var(--animate-beam);
+  }
+  &[data-status='failed'] {
+    background: repeating-linear-gradient(to bottom, var(--bad) 0 3px, transparent 3px 7px);
+  }
+  &[data-status='stopped'] {
+    background: repeating-linear-gradient(to bottom, var(--faint) 0 3px, transparent 3px 7px);
+  }
+}
+
+/* Answers of the agents. Everything inside comes from Markdown, so it is styled by element. */
+@layer components {
+  .md {
+    overflow-wrap: anywhere;
+
+    & > * + * {
+      margin-top: 0.75em;
+    }
+    :is(h3, h4, h5, h6) {
+      font-weight: 650;
+      line-height: 1.35;
+    }
+    h3 {
+      font-size: 1.125em;
+    }
+    * + :is(h3, h4, h5, h6) {
+      margin-top: 1.25em;
+    }
+    strong {
+      font-weight: 650;
+    }
+    :is(ul, ol) {
+      padding-left: 1.4em;
+    }
+    ul {
+      list-style: disc;
+    }
+    ol {
+      list-style: decimal;
+    }
+    li + li,
+    li > :is(ul, ol),
+    li > p + p {
+      margin-top: 0.35em;
+    }
+    li::marker {
+      color: var(--faint);
+    }
+    li:has(> input) {
+      list-style: none;
+      margin-left: -1.4em;
+    }
+    a {
+      text-decoration: underline;
+      text-decoration-color: var(--edge);
+      text-underline-offset: 3px;
+    }
+    a:hover {
+      text-decoration-color: currentcolor;
+    }
+    blockquote {
+      padding-left: 0.9em;
+      border-left: 2px solid var(--edge);
+      color: var(--muted);
+    }
+    hr {
+      border: 0;
+      border-top: 1px solid var(--line);
+    }
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.875em;
+    }
+    :not(pre) > code {
+      padding: 0.1em 0.35em;
+      border-radius: 5px;
+      background: var(--raised);
+    }
+    pre {
+      overflow-x: auto;
+      padding: 0.75rem 0.875rem;
+      line-height: 1.55;
+    }
+    table {
+      border-collapse: collapse;
+      font-size: 0.9em;
+      font-variant-numeric: tabular-nums;
+    }
+    :is(th, td) {
+      padding: 0.45em 0.75em;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+      min-width: 6rem;
+      overflow-wrap: normal;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+    }
+  }
+}
