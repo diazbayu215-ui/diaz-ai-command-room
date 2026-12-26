@@ -109,8 +109,13 @@ function classify(error: unknown): { code: ProviderErrorCode; retryAfterSeconds?
   return Number.isFinite(wait) && wait > 0 ? { code, retryAfterSeconds: Math.ceil(wait) } : { code };
 }
 
+export interface Deadline {
+  signal: AbortSignal;
+  cause(): 'STOPPED' | 'TIMEOUT' | null;
+}
+
 /** Combines the Stop button and the time limit, and remembers which of the two fired. */
-export function withDeadline(signal: AbortSignal, timeoutMs: number): { signal: AbortSignal; cause(): 'STOPPED' | 'TIMEOUT' | null } {
+export function withDeadline(signal: AbortSignal, timeoutMs: number): Deadline {
   const timeout = AbortSignal.timeout(timeoutMs);
   return {
     signal: AbortSignal.any([signal, timeout]),

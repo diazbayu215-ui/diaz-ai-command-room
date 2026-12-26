@@ -59,11 +59,15 @@ async function ask(provider: AgentProvider, model: string, parts: PromptPart[], 
 }
 
 describe.each(['claude', 'gemini'] as const)('%s, with a key that is not valid', (agent) => {
-  it('is refused by the provider, and the app says which key to look at', async () => {
-    const wrong = createAgents({ ...config, keys: { claude: 'kunci-uji-tidak-berlaku', gemini: 'kunci-uji-tidak-berlaku' } });
-    await expect(wrong[agent]!.check(MODELS[agent][0])).rejects.toMatchObject({
-      safe: { code: 'AUTH_FAILED', message: expect.stringContaining(VARIABLES[agent]) },
-    });
+  const wrong = createAgents({ ...config, keys: { claude: 'kunci-uji-tidak-berlaku', gemini: 'kunci-uji-tidak-berlaku' } })[agent]!;
+  const refused = { safe: { code: 'AUTH_FAILED', message: expect.stringContaining(VARIABLES[agent]) } };
+
+  it('the connection check is refused, and the app says which key to look at', async () => {
+    await expect(wrong.check(MODELS[agent][0])).rejects.toMatchObject(refused);
+  });
+
+  it('a command is refused in the same way', async () => {
+    await expect(ask(wrong, MODELS[agent][0], [{ type: 'text', text: 'Halo' }])).rejects.toMatchObject(refused);
   });
 });
 

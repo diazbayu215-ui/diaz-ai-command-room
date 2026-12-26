@@ -37,8 +37,8 @@ export interface EmulatedReply {
   delayMs?: number;
   /** Wait before every chunk of text. */
   chunkDelayMs?: number;
-  /** An HTTP error instead of an answer. */
-  failure?: { status: number; type?: string; message?: string; headers?: Record<string, string> };
+  /** An HTTP error instead of an answer. Gemini wraps some of them in a list. */
+  failure?: { status: number; type?: string; message?: string; headers?: Record<string, string>; inList?: boolean };
   /** Trouble after all chunks were sent. */
   streamFailure?: 'disconnect' | 'disconnect-at-once' | { type: string; message: string };
   /** Accept the request and never answer. */
@@ -171,8 +171,9 @@ async function hangUp(response: ServerResponse): Promise<void> {
 
 async function answerGemini(call: EmulatedCall, reply: EmulatedReply, response: ServerResponse): Promise<void> {
   if (reply.failure) {
-    const { status, type = 'internal', message = 'emulated failure', headers } = reply.failure;
-    return json(response, status, { error: { code: type, message } }, headers);
+    const { status, type = 'internal', message = 'emulated failure', headers, inList } = reply.failure;
+    const body = { error: { code: type, message } };
+    return json(response, status, inList ? [body] : body, headers);
   }
   const { input = 100, cached = 0, output = 50, reasoning = 0, searches } = reply.usage ?? {};
   response.writeHead(200, { 'content-type': 'text/event-stream' });
@@ -258,9 +259,10 @@ export async function startProviderEmulator(
           ? request.headers['x-goog-api-key'] === GEMINI_KEY
           : request.headers.authorization === `Bearer ${CLAUDE_KEY}` || request.headers['x-api-key'] === CLAUDE_KEY;
       if (!authorized) {
-        return agent === 'gemini'
-          ? json(response, 400, { error: { code: 'invalid_request', message: 'API key not valid. Please pass a valid API key.' } })
-          : json(response, 401, { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } });
+        if (agent === 'claude') return json(response, 401, { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } });
+        // As the real API answers: in a list, unless a model is looked up.
+        const body = { error: { code: 400, message: 'API key not valid. Please pass a valid API key.', status: 'INVALID_ARGUMENT' } };
+        return json(response, 400, request.method === 'GET' ? body : [body]);
       }
 
       const lookup = /^\/v1(?:beta)?\/models\/(.+)$/.exec(path);

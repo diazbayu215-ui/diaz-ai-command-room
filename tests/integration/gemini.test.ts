@@ -196,7 +196,10 @@ describe('answers that are not complete', () => {
   });
 });
 
-describe('provider errors', () => {
+describe.each([
+  ['an object', false],
+  ['a list', true],
+])('refusals that arrive as %s', (_shape, inList) => {
   it.each([
     [400, 'API key not valid. Please pass a valid API key.', 'AUTH_FAILED', false],
     [400, 'Unknown field "x"', 'INVALID_REQUEST', false],
@@ -207,17 +210,24 @@ describe('provider errors', () => {
     [500, 'Internal error', 'PROVIDER_ERROR', true],
     [503, 'The model is overloaded', 'OVERLOADED', true],
   ])('turns HTTP %i "%s" into %s', async (status, message, code, retryable) => {
-    emulator.respond('gemini', () => ({ failure: { status, message: `${message} ${GEMINI_KEY}` } }));
+    emulator.respond('gemini', () => ({ failure: { status, message: `${message} ${GEMINI_KEY}`, inList } }));
     const error = await failure(agent().run(request()));
     expect(error.safe).toMatchObject({ code, retryable });
     expect(error.safe.message).toContain('Gemini');
     expect(error.safe.message).not.toContain(GEMINI_KEY);
     expect(error.usage).toEqual([]);
+    expect(vi.mocked(console.error).mock.calls.join()).toContain(message);
   });
 
   it('reads the waiting time out of a quota message', async () => {
-    emulator.respond('gemini', () => ({ failure: { status: 429, message: 'limit: 10. Please retry in 21.4s.' } }));
+    emulator.respond('gemini', () => ({ failure: { status: 429, message: 'limit: 10. Please retry in 21.4s.', inList } }));
     expect((await failure(agent().run(request()))).safe.retryAfterSeconds).toBe(22);
+  });
+});
+
+describe('provider errors', () => {
+  it('tells a wrong key from a wrong request', async () => {
+    expect((await failure(agent({ apiKey: 'AIza-salah' }).run(request()))).safe.code).toBe('AUTH_FAILED');
   });
 
   it('retries a short overload by itself', async () => {
@@ -258,6 +268,19 @@ describe('provider errors', () => {
     const started = Date.now();
     expect((await failure(agent().run(request({ timeoutMs: 150 })))).safe.code).toBe('TIMEOUT');
     expect(Date.now() - started).toBeLessThan(2_000);
+  });
+
+  it('gives all tries of one call a single time limit', async () => {
+    let tries = 0;
+    emulator.respond('gemini', () => {
+      tries += 1;
+      return tries === 1 ? { delayMs: 800, failure: { status: 503, message: 'overloaded' } } : { hang: true };
+    });
+    const started = Date.now();
+    const error = await failure(agent({ maxRetries: 2 }).run(request({ search: true, timeoutMs: 1_000 })));
+    expect(error.safe.code).toBe('TIMEOUT');
+    expect(tries).toBe(2);
+    expect(Date.now() - started).toBeLessThan(1_500);
   });
 
   it('stops at once when Diaz presses Stop, and hangs up on the API', async () => {

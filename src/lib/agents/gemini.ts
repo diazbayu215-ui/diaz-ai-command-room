@@ -2,7 +2,7 @@ import 'server-only';
 import { GoogleGenAI, type Interactions } from '@google/genai';
 import { estimateTokens } from '@/lib/usage/estimate';
 import type { AttachmentInput, ErrorCode, ModelUsage, Source } from '@/types/run';
-import { providerSafeError, toProviderError, withDeadline } from './errors';
+import { providerSafeError, toProviderError, withDeadline, type Deadline } from './errors';
 import { estimatePrompt, textAttachment } from './parts';
 import { isProviderError, ProviderError, type AgentProvider, type PromptPart, type ProviderRequest, type ProviderResult } from './provider';
 
@@ -44,6 +44,43 @@ function streamErrorCode(code: string): 'OVERLOADED' | 'RATE_LIMITED' | 'REFUSED
   if (/safety|block|prohibit|policy/i.test(code)) return 'REFUSED';
   return 'PROVIDER_ERROR';
 }
+
+/** Waits for `work` until the signal fires. Between two tries the SDK sleeps, up to a minute, and hears nothing. */
+function unlessAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(signal.reason);
+    if (signal.aborted) abort();
+    signal.addEventListener('abort', abort, { once: true });
+    work.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
+  });
+}
+
+/** Google sends some refusals as a list. The SDK drops whatever is not an object, and the reason with it. */
+async function withoutList(refusal: Response): Promise<Response> {
+  let body = await refusal.text();
+  try {
+    const parsed: unknown = JSON.parse(body);
+    if (Array.isArray(parsed)) body = JSON.stringify(parsed[0]);
+  } catch {
+    // Not JSON: the SDK handles that by itself.
+  }
+  const { status, statusText, headers } = refusal;
+  return new Response(body, { status, statusText, headers });
+}
+
+/**
+ * A `fetch` that hears the signal until the answer is complete. The SDK hands over a Request, and Next.js
+ * would fold the signal into a copy of it; Node.js 22 and 24 forget such a signal once they clean up their
+ * memory. Given the parts of the request, the signal stays on the call itself.
+ */
+const fetchUntil =
+  (signal: AbortSignal): typeof fetch =>
+  async (input, init) => {
+    const request = new Request(input, init);
+    const body = request.body && (await request.text());
+    const response = await fetch(request.url, { method: request.method, headers: request.headers, body, signal });
+    return response.status < 400 ? response : withoutList(response);
+  };
 
 /** Collects what arrives on the stream and reports it as it happens. */
 class Collector {
@@ -149,49 +186,53 @@ class Collector {
 export class GeminiAgent implements AgentProvider {
   readonly agent = 'gemini';
   readonly demo = false;
-  private readonly client: GoogleGenAI;
   private readonly maxRetries: number;
   private searchPausedUntil = 0;
 
-  constructor(options: GeminiOptions) {
-    // Set explicitly, so GOOGLE_* variables of other tools cannot switch the client to another backend.
-    this.client = new GoogleGenAI({
-      apiKey: options.apiKey,
-      enterprise: false,
-      httpOptions: { baseUrl: options.baseUrl },
-    });
+  constructor(private readonly options: GeminiOptions) {
     this.maxRetries = options.maxRetries ?? 2;
   }
 
+  /** One client per call, because the signal that ends the call is part of its `fetch`. */
+  private client(signal: AbortSignal): GoogleGenAI {
+    // Set explicitly, so GOOGLE_* variables of other tools cannot switch the client to another backend.
+    return new GoogleGenAI({
+      apiKey: this.options.apiKey,
+      enterprise: false,
+      httpOptions: { baseUrl: this.options.baseUrl, fetch: fetchUntil(signal) },
+    });
+  }
+
   async run(request: ProviderRequest): Promise<ProviderResult> {
-    if (!request.search) return this.attempt(request, false, this.maxRetries);
-    if (Date.now() < this.searchPausedUntil) return this.withoutSearch(request);
+    // One time limit for all tries together.
+    const deadline = withDeadline(request.signal, request.timeoutMs);
+    if (!request.search) return this.attempt(request, deadline, false, this.maxRetries);
+    if (Date.now() < this.searchPausedUntil) return this.withoutSearch(request, deadline);
     try {
-      return await this.attempt(request, true, 0);
+      return await this.attempt(request, deadline, true, 0);
     } catch (error) {
       if (!isProviderError(error) || error.usage.length > 0) throw error;
       if (SEARCH_PROBLEMS.has(error.safe.code)) {
-        const result = await this.withoutSearch(request);
+        const result = await this.withoutSearch(request, deadline);
         this.searchPausedUntil = Date.now() + SEARCH_PAUSE_MS;
         return result;
       }
-      if (TRANSIENT.has(error.safe.code) && this.maxRetries > 0) return this.attempt(request, true, this.maxRetries);
+      if (TRANSIENT.has(error.safe.code) && this.maxRetries > 0) return this.attempt(request, deadline, true, this.maxRetries);
       throw error;
     }
   }
 
-  private async withoutSearch(request: ProviderRequest): Promise<ProviderResult> {
-    const result = await this.attempt(request, false, this.maxRetries);
+  private async withoutSearch(request: ProviderRequest, deadline: Deadline): Promise<ProviderResult> {
+    const result = await this.attempt(request, deadline, false, this.maxRetries);
     return { ...result, notices: [...result.notices, NO_SEARCH_NOTICE] };
   }
 
-  private async attempt(request: ProviderRequest, search: boolean, maxRetries: number): Promise<ProviderResult> {
-    const deadline = withDeadline(request.signal, request.timeoutMs);
+  private async attempt(request: ProviderRequest, deadline: Deadline, search: boolean, maxRetries: number): Promise<ProviderResult> {
     const received = new Collector(request);
     let accepted = false;
     let failure: { code?: string | undefined } | undefined;
     try {
-      const stream = await this.client.interactions.create(
+      const call = this.client(deadline.signal).interactions.create(
         {
           model: request.model,
           system_instruction: request.system,
@@ -211,8 +252,9 @@ export class GeminiAgent implements AgentProvider {
           // Continuations would be billed separately and unseen.
           automatic_continuation: false,
         },
-        { maxRetries, timeout: request.timeoutMs + 5_000, signal: deadline.signal },
+        { maxRetries, timeout: request.timeoutMs + 5_000 },
       );
+      const stream = await unlessAborted(call, deadline.signal);
       accepted = true;
       for await (const event of stream) {
         if (event.event_type === 'error') {
@@ -257,7 +299,7 @@ export class GeminiAgent implements AgentProvider {
 
   async check(model: string): Promise<void> {
     try {
-      await this.client.models.get({ model, config: { abortSignal: AbortSignal.timeout(CHECK_TIMEOUT_MS) } });
+      await this.client(AbortSignal.timeout(CHECK_TIMEOUT_MS)).models.get({ model });
     } catch (error) {
       throw toProviderError('gemini', error);
     }
