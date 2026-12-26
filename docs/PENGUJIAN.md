@@ -50,8 +50,10 @@ Dari 40 test browser, 27 berjalan di layar Pixel 7, 3 di layar 320×568, 3 di ta
 | --- | --- |
 | Pemasangan dari ZIP di folder kosong: `npm install`, `npm run setup`, `npm run check`, dan test browser | Semua lulus |
 | Lanjutannya: `npm start`, masuk dengan kode akses yang baru dibuat, lalu satu perintah di mode DEMO | Berhasil |
-| Semua fitur di mode DEMO, satu per satu di layar Pixel 7: masuk, keempat mode, mention, Hentikan, Lanjutkan, riwayat, ekspor, pengaturan, hapus, keluar | Berhasil |
 | **Hentikan** saat kedua agent sedang menulis, 890 perintah TEAM di server production | Kedua agent berhenti di semua perintah |
+| Semua fitur di mode DEMO, satu per satu di layar Pixel 7: masuk, keempat mode, mention, Hentikan, Lanjutkan, riwayat, ekspor, pengaturan, hapus, keluar | Berhasil |
+| Mode DEMO di Vercel (paket Hobby, Node.js 26, Singapura), dibuka dari internet: semua fitur di baris atas, lalu 24 perintah yang disambung ulang dan dihentikan di tengah jalan | Semua berhasil, log server tanpa error |
+| Keamanan di Vercel: kode salah berulang dengan alamat IP palsu, permintaan dari situs lain, sesi karangan | Percobaan keenam dikunci, sisanya ditolak |
 | Image Docker dari `Dockerfile` | Sehat, berjalan tanpa hak root, tidak berisi file `.env`. Masuk dan satu perintah TEAM berhasil. Catatan biaya bertahan setelah container diganti |
 | `docker compose` dengan Caddy di `https://localhost`, mode DEMO | HTTP dialihkan ke HTTPS, cookie `Secure`, jawaban tetap mengalir |
 | Contoh nginx di [Deployment](DEPLOYMENT.md#reverse-proxy-sendiri) | Masuk dan satu perintah TEAM berhasil, jawaban tetap mengalir |
@@ -62,7 +64,7 @@ Semuanya memakai tiruan API atau mode DEMO.
 ## Yang belum diuji
 
 - **Panggilan yang berhasil ke Claude dan Gemini asli.** Jalankan `npm run test:live` setelah kunci terisi. Sebelum itu, integrasi live belum terbukti.
-- **Pemasangan di Vercel**, dan Redis asli dari Upstash. Redis diuji dengan tiruan REST-nya.
+- **Mode live di Vercel**, dan Redis asli dari Upstash. Redis diuji dengan tiruan REST-nya.
 - **Domain publik** dengan sertifikat Let's Encrypt.
 - **HP Android sungguhan.** Yang dipakai adalah Chromium dengan ukuran layar dan sentuhan Pixel 7.
 - **iPhone, Safari, dan Firefox.**
